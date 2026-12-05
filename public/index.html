@@ -1,1 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Facturación</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
 
+    body {
+      background: #f1f5f9;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #123b65;
+      color: white;
+      padding: 22px;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+
+    .panel {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px #00000010;
+    }
+
+    h1 {
+      margin-bottom: 12px;
+    }
+
+    p {
+      line-height: 1.6;
+      color: #64748b;
+    }
+
+    #estado {
+      margin-top: 20px;
+      padding: 14px;
+      background: #e0f2fe;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Sistema de Facturación</h1>
+    <p style="color:white">Administración del negocio</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h1>Bienvenido</h1>
+      <p>Tu sistema de facturación está comenzando a construirse.</p>
+      <div id="estado">Comprobando conexión...</div>
+    </section>
+  </main>
+
+  <script>
+    fetch("/api/estado")
+      .then(response => response.json())
+      .then(data => {
+        document.getElementById("estado").textContent =
+          "Conexión: " + data.estado + " | Versión: " + data.version;
+      })
+      .catch(() => {
+        document.getElementById("estado").textContent =
+          "No se pudo conectar con el servidor.";
+      });
+  </script>
+</body>
+</html>
