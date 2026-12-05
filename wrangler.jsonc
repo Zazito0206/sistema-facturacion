@@ -1,3 +1,4 @@
+
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sistema-facturacion",
@@ -6,5 +7,12 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mi-torno-db",
+      "database_id": "ac4840ac-f1b8-4d7a-a4cc-dafbdc5c40cc"
+    }
+  ]
 }
