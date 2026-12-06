@@ -618,11 +618,6 @@
         </p>
 
         <button class="primary full" id="connectPrinterButton" type="button">
-          Vincular impresora
-        </button>
-
-        <button class="secondary full" id="testPrinterButton"
-          type="button" style="margin-top:10px">
           Imprimir ticket de prueba
         </button>
 
@@ -734,7 +729,6 @@
         "Consulta las facturas y registra los cobros.";
       $("cashierPanel").classList.remove("hidden");
       $("adminPanel").classList.add("hidden");
-      autoConnectPrinter();
     }
 
     loadInvoices();
@@ -968,17 +962,17 @@
       return;
     }
 
-    if (printerPort) {
-      printInvoiceDirect(invoice);
-      return;
-    }
-
     const subtotal = Number(invoice.subtotal_cents) || 0;
     const vat = Number(invoice.vat_cents) || 0;
     const total = Number(invoice.total_cents) || 0;
     const [statusText] = statusInfo(invoice.status);
 
     $("printReceipt").innerHTML = `
+      <img class="receipt-logo"
+        src="/logo-mi-torno.png"
+        alt="Mi Torno"
+        onerror="this.style.display='none'">
+
       <div class="receipt-brand">MI TORNO</div>
       <div class="receipt-subtitle">Tu taller de confianza</div>
 
@@ -1102,203 +1096,20 @@
     }
   });
 
-  // ===== Impresora térmica: Bluetooth directo, sin driver =====
-  const ESC = 0x1b;
-  const GS = 0x1d;
-  const LINE_WIDTH = 32;
-  let printerPort = null;
-
-  function setPrinterStatus(text, linked) {
-    $("printerStatus").textContent = text;
-    $("printerStatus").className = linked ? "status paid" : "status cancelled";
-  }
-
-  function clean(value) {
-    return String(value ?? "")
-      .replace(/\r/g, "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^\x20-\x7E\n]/g, "?");
-  }
-
-  function wrap(value) {
-    const lines = [];
-    clean(value).split("\n").forEach(paragraph => {
-      let line = "";
-      paragraph.split(" ").forEach(word => {
-        while (word.length > LINE_WIDTH) {
-          if (line) { lines.push(line); line = ""; }
-          lines.push(word.slice(0, LINE_WIDTH));
-          word = word.slice(LINE_WIDTH);
-        }
-        if (!line) line = word;
-        else if ((line + " " + word).length <= LINE_WIDTH) line += " " + word;
-        else { lines.push(line); line = word; }
-      });
-      lines.push(line);
-    });
-    return lines;
-  }
-
-  function row(left, right) {
-    left = clean(left);
-    right = clean(right);
-    const space = Math.max(1, LINE_WIDTH - left.length - right.length);
-    return left + " ".repeat(space) + right;
-  }
-
-  function divider() {
-    return "-".repeat(LINE_WIDTH);
-  }
-
-  function ticketBuilder() {
-    const data = [ESC, 0x40];
-    const t = {
-      align(n) { data.push(ESC, 0x61, n); return t; },
-      bold(on) { data.push(ESC, 0x45, on ? 1 : 0); return t; },
-      size(n) { data.push(GS, 0x21, n); return t; },
-      raw(text) {
-        for (const ch of clean(text)) data.push(ch.charCodeAt(0));
-        data.push(0x0a);
-        return t;
-      },
-      text(value) { wrap(value).forEach(line => t.raw(line)); return t; },
-      blank() { data.push(0x0a); return t; },
-      feed(n) { data.push(ESC, 0x64, n); return t; },
-      bytes() { return new Uint8Array(data); }
-    };
-    return t;
-  }
-
-  function buildTestTicket() {
-    return ticketBuilder()
-      .align(1).bold(true).size(0x11).raw("MI TORNO")
-      .size(0x00).bold(false).raw("Tu taller de confianza")
-      .align(0).raw(divider())
-      .align(1).bold(true).raw("TICKET DE PRUEBA").bold(false)
-      .align(0).raw(divider())
-      .align(1).text("Si ves esto, la impresora funciona.")
-      .feed(4)
-      .bytes();
-  }
-
-  function buildInvoiceTicket(invoice) {
-    const [statusText] = statusInfo(invoice.status);
-    const t = ticketBuilder();
-
-    t.align(1).bold(true).size(0x11).raw("MI TORNO")
-      .size(0x00).bold(false).raw("Tu taller de confianza").blank()
-      .bold(true).raw("COMPROBANTE DE TRABAJO").bold(false)
-      .align(0).raw(divider())
-      .text("Factura: " + invoice.invoice_number)
-      .text("Fecha: " + invoice.invoice_date)
-      .text("Cliente: " + invoice.customer_name)
-      .raw(divider())
-      .bold(true).raw("Descripcion del trabajo:").bold(false)
-      .text(invoice.description)
-      .raw(divider())
-      .raw(row("Precio:", money(invoice.subtotal_cents)))
-      .raw(row("IVA (13%):", money(invoice.vat_cents)))
-      .raw(divider())
-      .bold(true).raw(row("TOTAL:", money(invoice.total_cents))).bold(false)
-      .raw(divider())
-      .text("Estado: " + statusText)
-      .text("Atendido por: " + invoice.creado_por);
-
-    if (invoice.cobrado_por) {
-      t.text("Cobrado por: " + invoice.cobrado_por);
-    }
-
-    t.blank().align(1)
-      .raw("Gracias por su confianza.")
-      .raw("MI TORNO")
-      .feed(4);
-
-    return t.bytes();
-  }
-
-  async function sendToPrinter(bytes) {
-    if (!printerPort || !printerPort.writable) {
-      throw new Error("Primero vincula la impresora.");
-    }
-
-    const writer = printerPort.writable.getWriter();
-    try {
-      for (let i = 0; i < bytes.length; i += 256) {
-        await writer.write(bytes.slice(i, i + 256));
-      }
-    } finally {
-      writer.releaseLock();
-    }
-  }
-
-  async function printBytes(bytes) {
-    try {
-      await sendToPrinter(bytes);
-      $("printerMessage").textContent = "";
-    } catch (error) {
-      try { await printerPort?.close(); } catch {}
-      printerPort = null;
-      setPrinterStatus("Sin vincular", false);
-      $("printerMessage").textContent =
-        "No se pudo imprimir. Enciende la impresora y vuelve a vincularla.";
-      toast("No se pudo imprimir: " + error.message);
-    }
-  }
-
-  function printInvoiceDirect(invoice) {
-    return printBytes(buildInvoiceTicket(invoice));
-  }
-
-  async function connectPrinter() {
-    $("printerMessage").textContent = "";
-
-    if (!("serial" in navigator)) {
-      $("printerMessage").textContent =
-        "Usa Google Chrome o Microsoft Edge en una computadora.";
-      return;
-    }
-
-    try {
-      if (printerPort) {
-        try { await printerPort.close(); } catch {}
-        printerPort = null;
-      }
-
-      const port = await navigator.serial.requestPort();
-      await port.open({ baudRate: 115200 });
-      printerPort = port;
-      setPrinterStatus("Vinculada", true);
-      $("printerMessage").textContent =
-        "Impresora vinculada. Puedes imprimir un ticket de prueba.";
-    } catch (error) {
-      setPrinterStatus("Sin vincular", false);
-      $("printerMessage").textContent =
-        error.name === "NotFoundError"
-          ? "No elegiste ninguna impresora."
-          : "No se pudo abrir el puerto: " + error.message;
-    }
-  }
-
-  async function autoConnectPrinter() {
-    if (!("serial" in navigator) || printerPort) return;
-
-    try {
-      const ports = await navigator.serial.getPorts();
-      if (!ports.length) return;
-
-      await ports[0].open({ baudRate: 115200 });
-      printerPort = ports[0];
-      setPrinterStatus("Vinculada", true);
-    } catch {
-      // Si falla (impresora apagada, etc.), se vincula con el botón.
-    }
-  }
-
-  $("connectPrinterButton").addEventListener("click", connectPrinter);
-
-  $("testPrinterButton").addEventListener("click", () => {
-    printBytes(buildTestTicket());
+  $("connectPrinterButton").addEventListener("click", () => {
+    $("printReceipt").innerHTML = `
+      <div class="receipt-brand">MI TORNO</div>
+      <div class="receipt-subtitle">Tu taller de confianza</div>
+      <div class="receipt-line"></div>
+      <div class="receipt-center"><strong>TICKET DE PRUEBA</strong></div>
+      <div class="receipt-line"></div>
+      <div class="receipt-footer">Si ves esto, la impresora funciona.</div>
+    `;
+    window.print();
+    $("printerStatus").textContent = "Prueba enviada";
+    $("printerStatus").className = "status paid";
+    $("printerMessage").textContent =
+      "Si el ticket salió bien, la impresora está lista.";
   });
 
   async function checkSession() {
