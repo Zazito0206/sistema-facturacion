@@ -1,7 +1,7 @@
 
 const SESSION_DURATION = 31 * 24 * 60 * 60;
 const COOKIE_NAME = "sf_session";
-const HASH_ITERATIONS = 310000;
+const HASH_ITERATIONS = 100000;
 
 function json(data, status = 200, headers = {}) {
   return Response.json(data, { status, headers });
