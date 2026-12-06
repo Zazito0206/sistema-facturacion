@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -605,6 +604,26 @@
     </section>
 
     <section id="cashierPanel" class="hidden">
+      <div class="card">
+        <div class="card-heading">
+          <h2>Impresora térmica</h2>
+          <span id="printerStatus" class="status cancelled">
+            Sin vincular
+          </span>
+        </div>
+
+        <p class="muted">
+          Vincula la impresora Bluetooth de esta computadora al comenzar
+          la jornada. Así estará preparada para imprimir los tickets.
+        </p>
+
+        <button class="primary full" id="connectPrinterButton" type="button">
+          Vincular impresora
+        </button>
+
+        <p id="printerMessage" class="muted"></p>
+      </div>
+
       <div class="card">
         <h2>Facturas e historial</h2>
         <div class="muted">
