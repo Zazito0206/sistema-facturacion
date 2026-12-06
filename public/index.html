@@ -38,23 +38,15 @@
       font-weight: 700;
     }
 
-    .primary {
-      color: white;
-      background: var(--blue);
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
     }
 
+    .primary { color: white; background: var(--blue); }
     .primary:hover { background: var(--blue-dark); }
-
-    .secondary {
-      color: var(--blue);
-      background: var(--blue-light);
-    }
-
-    .danger {
-      color: var(--red);
-      background: #fff0f0;
-    }
-
+    .secondary { color: var(--blue); background: var(--blue-light); }
+    .danger { color: var(--red); background: #fff0f0; }
     .hidden { display: none !important; }
 
     #loginScreen {
@@ -95,10 +87,7 @@
       margin-bottom: 17px;
     }
 
-    label {
-      font-weight: 700;
-      font-size: 14px;
-    }
+    label { font-weight: 700; font-size: 14px; }
 
     input, textarea {
       width: 100%;
@@ -114,11 +103,7 @@
       box-shadow: 0 0 0 3px #1456a018;
     }
 
-    textarea {
-      resize: vertical;
-      min-height: 85px;
-    }
-
+    textarea { resize: vertical; min-height: 85px; }
     .full { width: 100%; }
 
     .error {
@@ -172,19 +157,9 @@
       padding: 0 20px 40px;
     }
 
-    .welcome {
-      margin-bottom: 24px;
-    }
-
-    .welcome h1 {
-      margin: 0 0 7px;
-      font-size: 25px;
-    }
-
-    .welcome p {
-      color: var(--muted);
-      margin: 0;
-    }
+    .welcome { margin-bottom: 24px; }
+    .welcome h1 { margin: 0 0 7px; font-size: 25px; }
+    .welcome p { color: var(--muted); margin: 0; }
 
     .layout {
       display: grid;
@@ -202,10 +177,17 @@
       box-shadow: 0 3px 12px #1e293b08;
     }
 
-    .card h2 {
-      font-size: 18px;
-      margin: 0 0 20px;
+    .card h2 { font-size: 18px; margin: 0 0 20px; }
+
+    .card-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
+
+    .card-heading h2 { margin-bottom: 0; }
 
     .price-box {
       background: var(--blue-light);
@@ -228,9 +210,7 @@
       accent-color: var(--blue);
     }
 
-    .vat-option label {
-      cursor: pointer;
-    }
+    .vat-option label { cursor: pointer; }
 
     .calculation {
       display: flex;
@@ -318,10 +298,7 @@
       font-size: 12px;
     }
 
-    .muted {
-      color: var(--muted);
-      font-size: 13px;
-    }
+    .muted { color: var(--muted); font-size: 13px; }
 
     .empty {
       text-align: center;
@@ -351,6 +328,102 @@
       display: none;
       z-index: 10;
       box-shadow: 0 5px 20px #0002;
+    }
+
+    /* Ticket térmico */
+    #printReceipt { display: none; }
+
+    @media print {
+      @page {
+        size: 58mm auto;
+        margin: 2mm;
+      }
+
+      html, body {
+        width: 54mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white !important;
+      }
+
+      body * {
+        visibility: hidden !important;
+      }
+
+      #printReceipt,
+      #printReceipt * {
+        visibility: visible !important;
+      }
+
+      #printReceipt {
+        display: block !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 54mm;
+        padding: 0 1mm;
+        color: #000 !important;
+        background: #fff !important;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 11px;
+        line-height: 1.35;
+      }
+
+      #printReceipt .receipt-logo {
+        display: block;
+        max-width: 38mm;
+        max-height: 20mm;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        margin: 0 auto 5px;
+        filter: grayscale(100%) contrast(150%);
+      }
+
+      #printReceipt .receipt-brand {
+        text-align: center;
+        font-weight: 900;
+        font-size: 17px;
+        letter-spacing: 1px;
+      }
+
+      #printReceipt .receipt-subtitle {
+        text-align: center;
+        font-size: 10px;
+        margin-bottom: 8px;
+      }
+
+      #printReceipt .receipt-center { text-align: center; }
+
+      #printReceipt .receipt-line {
+        border-top: 1px dashed #000;
+        margin: 7px 0;
+      }
+
+      #printReceipt .receipt-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 5px;
+        margin: 3px 0;
+      }
+
+      #printReceipt .receipt-description {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        margin: 5px 0;
+      }
+
+      #printReceipt .receipt-total {
+        font-weight: 900;
+        font-size: 16px;
+        margin-top: 7px;
+      }
+
+      #printReceipt .receipt-footer {
+        text-align: center;
+        margin-top: 12px;
+        font-size: 10px;
+      }
     }
 
     @media (max-width: 760px) {
@@ -517,22 +590,35 @@
       </div>
 
       <div class="card">
-        <h2>Facturas y movimientos</h2>
-        <div id="adminInvoices"></div>
+        <div class="card-heading">
+          <h2>Facturas y movimientos</h2>
+          <button class="danger" data-action="archive-all">
+            Archivar historial
+          </button>
+        </div>
+        <p class="muted">
+          Al archivar, las facturas dejarán de aparecer en ambos paneles,
+          pero permanecerán guardadas en la base de datos.
+        </p>
+        <div id="adminInvoices" style="margin-top:18px"></div>
       </div>
     </section>
 
     <section id="cashierPanel" class="hidden">
       <div class="card">
-        <h2>Facturas pendientes de cobro</h2>
+        <h2>Facturas e historial</h2>
         <div class="muted">
-          Aquí aparecerán las facturas enviadas desde administración.
+          Aquí puedes consultar las facturas pendientes, pagadas y anuladas.
+          También puedes imprimir los tickets.
         </div>
         <div id="cashierInvoices" style="margin-top:18px"></div>
       </div>
     </section>
   </main>
 </section>
+
+<!-- Área exclusiva para imprimir el ticket -->
+<div id="printReceipt"></div>
 
 <div id="toast"></div>
 
@@ -546,7 +632,7 @@
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD"
-    }).format(cents / 100);
+    }).format((Number(cents) || 0) / 100);
   }
 
   function localDate() {
@@ -621,7 +707,7 @@
     } else {
       $("welcomeTitle").textContent = "Panel de caja";
       $("welcomeDescription").textContent =
-        "Consulta las facturas pendientes y registra los cobros.";
+        "Consulta las facturas y registra los cobros.";
       $("cashierPanel").classList.remove("hidden");
       $("adminPanel").classList.add("hidden");
     }
@@ -787,31 +873,37 @@
             ? " · Cobrada por: " + escapeHTML(invoice.cobrado_por)
             : ""}
         </div>
+
+        <div class="actions">
+          <button class="secondary"
+            data-action="print" data-id="${escapeHTML(invoice.id)}">
+            Imprimir ticket
+          </button>
     `;
 
     if (showActions && invoice.status === "pending") {
       if (currentUser.rol === "caja") {
         html += `
-          <div class="actions">
-            <button class="primary"
-              data-action="pay" data-id="${invoice.id}">
-              Marcar como pagada
-            </button>
-          </div>
+          <button class="primary"
+            data-action="pay" data-id="${escapeHTML(invoice.id)}">
+            Marcar como pagada
+          </button>
         `;
       } else {
         html += `
-          <div class="actions">
-            <button class="danger"
-              data-action="cancel" data-id="${invoice.id}">
-              Anular factura
-            </button>
-          </div>
+          <button class="danger"
+            data-action="cancel" data-id="${escapeHTML(invoice.id)}">
+            Anular factura
+          </button>
         `;
       }
     }
 
-    html += "</article>";
+    html += `
+        </div>
+      </article>
+    `;
+
     return html;
   }
 
@@ -833,15 +925,88 @@
           ? invoices.map(i => invoiceHTML(i, true)).join("")
           : '<div class="empty">Todavía no hay facturas registradas.</div>';
       } else {
-        const pendingInvoices = invoices.filter(i => i.status === "pending");
-
-        $("cashierInvoices").innerHTML = pendingInvoices.length
-          ? pendingInvoices.map(i => invoiceHTML(i, true)).join("")
-          : '<div class="empty">No hay facturas pendientes de cobro.</div>';
+        // Caja ahora puede consultar todo el historial activo.
+        $("cashierInvoices").innerHTML = invoices.length
+          ? invoices.map(i => invoiceHTML(i, true)).join("")
+          : '<div class="empty">Todavía no hay facturas registradas.</div>';
       }
     } catch (error) {
       toast(error.message);
     }
+  }
+
+  function printInvoice(id) {
+    const invoice = invoices.find(item => String(item.id) === String(id));
+
+    if (!invoice) {
+      toast("No se encontró la factura.");
+      return;
+    }
+
+    const subtotal = Number(invoice.subtotal_cents) || 0;
+    const vat = Number(invoice.vat_cents) || 0;
+    const total = Number(invoice.total_cents) || 0;
+    const [statusText] = statusInfo(invoice.status);
+
+    $("printReceipt").innerHTML = `
+      <img class="receipt-logo"
+        src="/logo-mi-torno.png"
+        alt="Mi Torno"
+        onerror="this.style.display='none'">
+
+      <div class="receipt-brand">MI TORNO</div>
+      <div class="receipt-subtitle">Tu taller de confianza</div>
+
+      <div class="receipt-center">
+        <strong>COMPROBANTE DE TRABAJO</strong>
+      </div>
+
+      <div class="receipt-line"></div>
+
+      <div><strong>Factura:</strong> ${escapeHTML(invoice.invoice_number)}</div>
+      <div><strong>Fecha:</strong> ${escapeHTML(invoice.invoice_date)}</div>
+      <div><strong>Cliente:</strong> ${escapeHTML(invoice.customer_name)}</div>
+
+      <div class="receipt-line"></div>
+
+      <strong>Descripción del trabajo:</strong>
+      <div class="receipt-description">${escapeHTML(invoice.description)}</div>
+
+      <div class="receipt-line"></div>
+
+      <div class="receipt-row">
+        <span>Precio:</span>
+        <span>${money(subtotal)}</span>
+      </div>
+
+      <div class="receipt-row">
+        <span>IVA (13%):</span>
+        <span>${money(vat)}</span>
+      </div>
+
+      <div class="receipt-line"></div>
+
+      <div class="receipt-row receipt-total">
+        <span>TOTAL:</span>
+        <span>${money(total)}</span>
+      </div>
+
+      <div class="receipt-line"></div>
+
+      <div><strong>Estado:</strong> ${escapeHTML(statusText)}</div>
+      <div><strong>Atendido por:</strong> ${escapeHTML(invoice.creado_por)}</div>
+
+      ${invoice.cobrado_por
+        ? `<div><strong>Cobrado por:</strong> ${escapeHTML(invoice.cobrado_por)}</div>`
+        : ""}
+
+      <div class="receipt-footer">
+        Gracias por su confianza.<br>
+        MI TORNO
+      </div>
+    `;
+
+    window.print();
   }
 
   document.addEventListener("click", async event => {
@@ -850,6 +1015,44 @@
 
     const id = button.dataset.id;
     const action = button.dataset.action;
+
+    if (action === "print") {
+      printInvoice(id);
+      return;
+    }
+
+    if (action === "archive-all") {
+      if (currentUser?.rol !== "admin") return;
+
+      if (!invoices.length) {
+        toast("No hay facturas para archivar.");
+        return;
+      }
+
+      const confirmed = confirm(
+        "¿Seguro que deseas archivar todo el historial? " +
+        "Las facturas dejarán de aparecer en ambos paneles, " +
+        "pero seguirán guardadas en la base de datos."
+      );
+
+      if (!confirmed) return;
+
+      button.disabled = true;
+
+      try {
+        const result = await api("/api/invoices/archive", {
+          method: "POST"
+        });
+
+        toast(`${result.archivadas} factura(s) archivada(s).`);
+        await loadInvoices();
+      } catch (error) {
+        toast(error.message);
+        button.disabled = false;
+      }
+
+      return;
+    }
 
     if (action === "cancel" &&
         !confirm("¿Seguro que deseas anular esta factura?")) {
