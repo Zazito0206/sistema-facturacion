@@ -1266,7 +1266,7 @@
       }
 
       const port = await navigator.serial.requestPort();
-      await port.open({ baudRate: 9600 });
+      await port.open({ baudRate: 115200 });
       printerPort = port;
       setPrinterStatus("Vinculada", true);
       $("printerMessage").textContent =
@@ -1287,7 +1287,7 @@
       const ports = await navigator.serial.getPorts();
       if (!ports.length) return;
 
-      await ports[0].open({ baudRate: 9600 });
+      await ports[0].open({ baudRate: 115200 });
       printerPort = ports[0];
       setPrinterStatus("Vinculada", true);
     } catch {
