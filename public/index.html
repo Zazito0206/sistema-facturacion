@@ -618,7 +618,7 @@
         </p>
 
         <button class="primary full" id="connectPrinterButton" type="button">
-          Vincular impresora
+          Imprimir ticket de prueba
         </button>
 
         <p id="printerMessage" class="muted"></p>
@@ -1094,6 +1094,22 @@
       toast(error.message);
       button.disabled = false;
     }
+  });
+
+  $("connectPrinterButton").addEventListener("click", () => {
+    $("printReceipt").innerHTML = `
+      <div class="receipt-brand">MI TORNO</div>
+      <div class="receipt-subtitle">Tu taller de confianza</div>
+      <div class="receipt-line"></div>
+      <div class="receipt-center"><strong>TICKET DE PRUEBA</strong></div>
+      <div class="receipt-line"></div>
+      <div class="receipt-footer">Si ves esto, la impresora funciona.</div>
+    `;
+    window.print();
+    $("printerStatus").textContent = "Prueba enviada";
+    $("printerStatus").className = "status paid";
+    $("printerMessage").textContent =
+      "Si el ticket salió bien, la impresora está lista.";
   });
 
   async function checkSession() {
