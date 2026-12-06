@@ -143,10 +143,19 @@ async function getSession(request, env) {
 
 async function requireRole(request, env, roles) {
   const session = await getSession(request, env);
-  if (!session) return { error: json({ error: "Sesión no válida." }, 401) };
-  if (!roles.includes(session.role)) {
-    return { error: json({ error: "No tienes permiso para realizar esta acción." }, 403) };
+
+  if (!session) {
+    return { error: json({ error: "Sesión no válida." }, 401) };
   }
+
+  if (!roles.includes(session.role)) {
+    return {
+      error: json({
+        error: "No tienes permiso para realizar esta acción."
+      }, 403)
+    };
+  }
+
   return { session };
 }
 
@@ -157,7 +166,9 @@ async function handleApi(request, env, url) {
 
   if (url.pathname === "/api/login" && request.method === "POST") {
     if (!env.DB || !env.SESSION_SECRET) {
-      return json({ error: "Falta configurar la base de datos o la seguridad." }, 500);
+      return json({
+        error: "Falta configurar la base de datos o la seguridad."
+      }, 500);
     }
 
     let body;
@@ -202,6 +213,7 @@ async function handleApi(request, env, url) {
     }
 
     const now = Math.floor(Date.now() / 1000);
+
     const payload = base64url(
       new TextEncoder().encode(JSON.stringify({
         uid: user.id,
@@ -244,7 +256,9 @@ async function handleApi(request, env, url) {
     const session = await getSession(request, env);
 
     if (!session) {
-      return json({ autenticado: false }, 401, { "Cache-Control": "no-store" });
+      return json({ autenticado: false }, 401, {
+        "Cache-Control": "no-store"
+      });
     }
 
     return json({
@@ -252,7 +266,9 @@ async function handleApi(request, env, url) {
       usuario: session.sub,
       rol: session.role,
       expira: session.exp
-    }, 200, { "Cache-Control": "no-store" });
+    }, 200, {
+      "Cache-Control": "no-store"
+    });
   }
 
   if (!url.pathname.startsWith("/api/")) return null;
@@ -273,11 +289,15 @@ async function handleApi(request, env, url) {
     const password = String(body.password || "");
 
     if (!/^[a-zA-Z0-9_-]{3,30}$/.test(username)) {
-      return json({ error: "El usuario debe tener entre 3 y 30 caracteres y usar letras, números, guion o guion bajo." }, 400);
+      return json({
+        error: "El usuario debe tener entre 3 y 30 caracteres y usar letras, números, guion o guion bajo."
+      }, 400);
     }
 
     if (password.length < 10) {
-      return json({ error: "La contraseña debe tener al menos 10 caracteres." }, 400);
+      return json({
+        error: "La contraseña debe tener al menos 10 caracteres."
+      }, 400);
     }
 
     const passwordHash = await hashPassword(password);
@@ -287,13 +307,19 @@ async function handleApi(request, env, url) {
         "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'caja')"
       ).bind(username, passwordHash).run();
     } catch {
-      return json({ error: "Ese usuario ya existe o no pudo crearse." }, 409);
+      return json({
+        error: "Ese usuario ya existe o no pudo crearse."
+      }, 409);
     }
 
-    return json({ ok: true, usuario: username, rol: "caja" }, 201);
+    return json({
+      ok: true,
+      usuario: username,
+      rol: "caja"
+    }, 201);
   }
 
-  // Consultar facturas. ADMIN y CAJA pueden verlas.
+  // Consultar facturas activas. ADMIN y CAJA pueden verlas.
   if (url.pathname === "/api/invoices" && request.method === "GET") {
     const auth = await requireRole(request, env, ["admin", "caja"]);
     if (auth.error) return auth.error;
@@ -304,10 +330,29 @@ async function handleApi(request, env, url) {
       FROM invoices i
       JOIN users u ON u.id = i.created_by
       LEFT JOIN users p ON p.id = i.paid_by
+      WHERE i.archived_at IS NULL
       ORDER BY i.id DESC
     `).all();
 
     return json({ facturas: result.results });
+  }
+
+  // Archivar todo el historial activo. Solo ADMIN.
+  // Las facturas se conservan en la base de datos.
+  if (url.pathname === "/api/invoices/archive" && request.method === "POST") {
+    const auth = await requireRole(request, env, ["admin"]);
+    if (auth.error) return auth.error;
+
+    const result = await env.DB.prepare(`
+      UPDATE invoices
+      SET archived_at = CURRENT_TIMESTAMP
+      WHERE archived_at IS NULL
+    `).run();
+
+    return json({
+      ok: true,
+      archivadas: result.meta.changes || 0
+    });
   }
 
   // Crear factura. Solo ADMIN.
@@ -328,12 +373,23 @@ async function handleApi(request, env, url) {
     const subtotal = Number(body.subtotalCents ?? total);
     const vat = Number(body.vatCents ?? 0);
     const vatIncluded = body.vatIncluded ? 1 : 0;
-    const date = String(body.invoiceDate || new Date().toISOString().slice(0, 10));
+    const date = String(
+      body.invoiceDate || new Date().toISOString().slice(0, 10)
+    );
 
-    if (!customer || !description || !Number.isSafeInteger(total) ||
-        !Number.isSafeInteger(subtotal) || !Number.isSafeInteger(vat) ||
-        total <= 0 || subtotal < 0 || vat < 0) {
-      return json({ error: "Revisa el cliente, descripción y cantidades de la factura." }, 400);
+    if (
+      !customer ||
+      !description ||
+      !Number.isSafeInteger(total) ||
+      !Number.isSafeInteger(subtotal) ||
+      !Number.isSafeInteger(vat) ||
+      total <= 0 ||
+      subtotal < 0 ||
+      vat < 0
+    ) {
+      return json({
+        error: "Revisa el cliente, descripción y cantidades de la factura."
+      }, 400);
     }
 
     const invoiceNumber = `MT-${Date.now()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
@@ -344,15 +400,26 @@ async function handleApi(request, env, url) {
         subtotal_cents, vat_cents, total_cents, vat_included, created_by
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
-      invoiceNumber, date, customer, description,
-      subtotal, vat, total, vatIncluded, auth.session.uid
+      invoiceNumber,
+      date,
+      customer,
+      description,
+      subtotal,
+      vat,
+      total,
+      vatIncluded,
+      auth.session.uid
     ).run();
 
-    return json({ ok: true, numero: invoiceNumber }, 201);
+    return json({
+      ok: true,
+      numero: invoiceNumber
+    }, 201);
   }
 
   // Marcar como pagada. Solo CAJA.
   const payMatch = url.pathname.match(/^\/api\/invoices\/(\d+)\/pay$/);
+
   if (payMatch && request.method === "PATCH") {
     const auth = await requireRole(request, env, ["caja"]);
     if (auth.error) return auth.error;
@@ -360,11 +427,18 @@ async function handleApi(request, env, url) {
     const result = await env.DB.prepare(`
       UPDATE invoices
       SET status = 'paid', paid_by = ?, paid_at = CURRENT_TIMESTAMP
-      WHERE id = ? AND status = 'pending'
-    `).bind(auth.session.uid, Number(payMatch[1])).run();
+      WHERE id = ?
+        AND status = 'pending'
+        AND archived_at IS NULL
+    `).bind(
+      auth.session.uid,
+      Number(payMatch[1])
+    ).run();
 
     if (!result.meta.changes) {
-      return json({ error: "La factura no existe o ya no está pendiente." }, 409);
+      return json({
+        error: "La factura no existe, está archivada o ya no está pendiente."
+      }, 409);
     }
 
     return json({ ok: true });
@@ -372,17 +446,23 @@ async function handleApi(request, env, url) {
 
   // Anular factura. Solo ADMIN.
   const cancelMatch = url.pathname.match(/^\/api\/invoices\/(\d+)\/cancel$/);
+
   if (cancelMatch && request.method === "PATCH") {
     const auth = await requireRole(request, env, ["admin"]);
     if (auth.error) return auth.error;
 
     const result = await env.DB.prepare(`
-      UPDATE invoices SET status = 'cancelled'
-      WHERE id = ? AND status = 'pending'
+      UPDATE invoices
+      SET status = 'cancelled'
+      WHERE id = ?
+        AND status = 'pending'
+        AND archived_at IS NULL
     `).bind(Number(cancelMatch[1])).run();
 
     if (!result.meta.changes) {
-      return json({ error: "La factura no existe o no está pendiente." }, 409);
+      return json({
+        error: "La factura no existe, está archivada o no está pendiente."
+      }, 409);
     }
 
     return json({ ok: true });
@@ -395,7 +475,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const apiResponse = await handleApi(request, env, url);
+
     if (apiResponse) return apiResponse;
+
     return env.ASSETS.fetch(request);
   }
 };
