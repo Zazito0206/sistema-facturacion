@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#14243a">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <title>Mi Torno | Sistema de Facturación</title>
   <style>
     :root {
@@ -454,6 +455,17 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
 @media(max-width:760px){main{margin:22px auto;padding-left:14px;padding-right:14px}.layout{grid-template-columns:1fr}.card{padding:17px}.form-grid{grid-template-columns:1fr}.form-grid .span2{grid-column:auto}}
 @media(max-width:520px){header{padding:12px 14px}.header-brand{font-size:18px}.user-info>span:first-child{display:none}.stats{gap:6px}.stat{padding:11px}.stat strong{font-size:20px}.stat span{font-size:11px}.service-row{grid-template-columns:minmax(0,1fr) 92px 34px;gap:6px;padding:7px}.invoice-tools input,.invoice-tools select{width:100%;min-width:0}.invoice-tools{align-items:stretch}}
 
+
+.service-row{grid-template-columns:80px minmax(0,1fr) 118px 36px}.service-row .quantity-field input{text-align:center}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.settings-grid .span2{grid-column:1/-1}
+.invoice-lines{display:grid;gap:5px;margin-top:8px}.invoice-line{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#50637a}
+#receiptQr{display:flex;justify-content:center;margin:12px auto 4px;min-height:110px}#receiptQr img,#receiptQr canvas{margin:auto}
+.receipt-business{text-align:center;font-size:10px;line-height:1.35}.receipt-business strong{font-size:17px;display:block;margin-bottom:3px}
+.receipt-meta{font-size:10px;line-height:1.35;overflow-wrap:anywhere}
+.receipt-table{width:100%;border-collapse:collapse;font-size:10px;margin:7px 0}.receipt-table th,.receipt-table td{padding:4px 2px;border-bottom:1px solid #aaa;text-align:left}.receipt-table th:last-child,.receipt-table td:last-child{text-align:right}.receipt-table .num{text-align:right;white-space:nowrap}
+.receipt-alert{text-align:center;font-weight:800;margin:12px 0 4px;font-size:10px}.receipt-qr-note{text-align:center;font-size:10px}
+@media(max-width:520px){.service-row{grid-template-columns:59px minmax(0,1fr) 85px 32px;gap:5px}.settings-grid{grid-template-columns:1fr}.settings-grid .span2{grid-column:auto}}
+
 </style>
 </head>
 
@@ -595,6 +607,41 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
           </div>
 
           <div class="card">
+            <div class="section-kicker">Encabezado del ticket</div>
+            <h2>Datos del taller</h2>
+            <p class="muted">Se imprimen en el encabezado del comprobante.</p>
+            <form id="businessSettingsForm">
+              <div class="settings-grid">
+                <div class="field span2">
+                  <label for="businessOwner">Nombre del titular</label>
+                  <input id="businessOwner" maxlength="140" placeholder="Nombre del titular">
+                </div>
+                <div class="field span2">
+                  <label for="businessAddress">Dirección</label>
+                  <textarea id="businessAddress" maxlength="220" rows="2" placeholder="Dirección del taller"></textarea>
+                </div>
+                <div class="field">
+                  <label for="businessPhone">Teléfono del taller</label>
+                  <input id="businessPhone" maxlength="40" placeholder="Teléfono">
+                </div>
+                <div class="field">
+                  <label for="businessNit">NIT (opcional)</label>
+                  <input id="businessNit" maxlength="30" placeholder="NIT">
+                </div>
+                <div class="field">
+                  <label for="businessNrc">NRC (opcional)</label>
+                  <input id="businessNrc" maxlength="30" placeholder="NRC">
+                </div>
+                <div class="field">
+                  <label for="businessActivity">Giro (opcional)</label>
+                  <input id="businessActivity" maxlength="180" placeholder="Actividad del taller">
+                </div>
+              </div>
+              <button class="secondary full" type="submit" id="saveBusinessSettings">Guardar datos del ticket</button>
+            </form>
+          </div>
+
+          <div class="card">
             <h2>Resumen</h2>
             <div class="calculation">
               <span>Órdenes pendientes</span>
@@ -680,6 +727,7 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
 
   let currentUser = null;
   let invoices = [];
+  let businessSettings = {};
 
   function money(cents) {
     return new Intl.NumberFormat("en-US", {
@@ -767,9 +815,10 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
     }
 
     loadInvoices();
+    loadBusinessSettings();
   }
 
-  function addServiceLine(description = "", price = "") {
+  function addServiceLine(description = "", price = "", quantity = 1) {
     if (document.querySelectorAll(".service-row").length >= 5) {
       toast("Puedes agregar hasta 5 trabajos por orden.");
       return;
@@ -778,12 +827,17 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
     row.className = "service-row";
     row.innerHTML = `
       <div class="field">
-        <label>Trabajo</label>
-        <input class="service-name" maxlength="140" required
+        <label>Cant.</label>
+        <input class="service-quantity" type="number" min="1" max="999" step="1"
+          required value="${escapeHTML(quantity)}">
+      </div>
+      <div class="field">
+        <label>Descripción</label>
+        <input class="service-name" maxlength="110" required
           placeholder="Ej. Hacer rosca" value="${escapeHTML(description)}">
       </div>
       <div class="field">
-        <label>Precio ($)</label>
+        <label>Precio c/u ($)</label>
         <input class="service-price" type="number" min="0.01" max="999999.99" step="0.01"
           required placeholder="0.00" value="${escapeHTML(price)}">
       </div>
@@ -796,26 +850,65 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
 
   function readServiceLines() {
     return [...document.querySelectorAll(".service-row")].map(row => ({
-      description: row.querySelector(".service-name").value.trim(),
-      priceCents: Math.max(0, Math.round((Number(row.querySelector(".service-price").value) || 0) * 100))
+      quantity: Math.max(1, Math.min(999, Math.round(Number(row.querySelector(".service-quantity").value) || 1))),
+      description: row.querySelector(".service-name").value.trim().replace(/[|\r\n]/g, " "),
+      unitPriceCents: Math.max(0, Math.round((Number(row.querySelector(".service-price").value) || 0) * 100))
     }));
   }
 
   function buildInvoiceDescription(lines = readServiceLines()) {
-    const details = [];
-    const phone = $("customerPhone").value.trim();
-    const reference = $("workReference").value.trim();
-    if (phone) details.push("Teléfono: " + phone);
-    if (reference) details.push("Referencia: " + reference);
-    if (details.length) details.push("");
+    const phone = $("customerPhone").value.trim().replace(/[|\r\n]/g, " ");
+    const reference = $("workReference").value.trim().replace(/[|\r\n]/g, " ");
+    const details = ["MT-ORDER-V1", "T:" + phone, "R:" + reference];
     for (const line of lines) {
-      details.push("• " + line.description + " — " + money(line.priceCents));
+      details.push("I:" + line.quantity + "|" + line.description + "|" + line.unitPriceCents);
     }
     return details.join("\n");
   }
 
+  function parseOrderDescription(invoice) {
+    const source = String(invoice.description || "");
+    const items = [];
+    let phone = "";
+    let reference = "";
+    if (source.startsWith("MT-ORDER-V1")) {
+      for (const row of source.split("\n").slice(1)) {
+        if (row.startsWith("T:")) phone = row.slice(2);
+        else if (row.startsWith("R:")) reference = row.slice(2);
+        else if (row.startsWith("I:")) {
+          const parts = row.slice(2).split("|");
+          const quantity = Math.max(1, Number(parts[0]) || 1);
+          const description = parts.slice(1, -1).join("|");
+          const unitPriceCents = Math.max(0, Number(parts.at(-1)) || 0);
+          items.push({ quantity, description, unitPriceCents, lineTotalCents: quantity * unitPriceCents });
+        }
+      }
+    } else {
+      for (const line of source.split("\n")) {
+        const item = line.match(/^•\s*(.*?)\s+—\s+\$(\d+(?:\.\d{1,2})?)$/);
+        if (line.startsWith("Teléfono: ")) phone = line.slice(10);
+        else if (line.startsWith("Referencia: ")) reference = line.slice(12);
+        else if (item) {
+          const cents = Math.round(Number(item[2]) * 100);
+          items.push({ quantity: 1, description: item[1], unitPriceCents: cents, lineTotalCents: cents });
+        }
+      }
+      if (!items.length && source.trim()) {
+        const cents = Number(invoice.subtotal_cents) || 0;
+        items.push({ quantity: 1, description: source, unitPriceCents: cents, lineTotalCents: cents });
+      }
+    }
+    return { phone, reference, items };
+  }
+
+  function orderLinesHTML(invoice) {
+    return parseOrderDescription(invoice).items.map(item =>
+      `<div class="invoice-line"><span>${item.quantity} × ${escapeHTML(item.description)}</span><strong>${money(item.lineTotalCents)}</strong></div>`
+    ).join("");
+  }
+
   function calculateTotal() {
-    const priceCents = readServiceLines().reduce((sum, line) => sum + line.priceCents, 0);
+    const priceCents = readServiceLines().reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0);
     const vatCents = $("addVat").checked ? Math.round(priceCents * 0.13) : 0;
     const totalCents = priceCents + vatCents;
     $("subtotalDisplay").textContent = money(priceCents);
@@ -826,7 +919,7 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
 
   $("addServiceButton").addEventListener("click", () => addServiceLine());
   $("serviceLines").addEventListener("input", event => {
-    if (event.target.matches(".service-price")) calculateTotal();
+    if (event.target.matches(".service-price, .service-quantity")) calculateTotal();
   });
   $("serviceLines").addEventListener("click", event => {
     const button = event.target.closest(".remove-service");
@@ -878,6 +971,46 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
     }
   });
 
+  async function loadBusinessSettings() {
+    try {
+      const result = await api("/api/settings");
+      businessSettings = result.settings || {};
+      $("businessOwner").value = businessSettings.owner || "";
+      $("businessAddress").value = businessSettings.address || "";
+      $("businessPhone").value = businessSettings.phone || "";
+      $("businessNit").value = businessSettings.nit || "";
+      $("businessNrc").value = businessSettings.nrc || "";
+      $("businessActivity").value = businessSettings.activity || "";
+    } catch (error) {
+      if (currentUser?.rol === "admin") toast(error.message);
+    }
+  }
+
+  $("businessSettingsForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = $("saveBusinessSettings");
+    button.disabled = true;
+    try {
+      const result = await api("/api/settings", {
+        method: "PUT",
+        body: JSON.stringify({
+          owner: $("businessOwner").value.trim(),
+          address: $("businessAddress").value.trim(),
+          phone: $("businessPhone").value.trim(),
+          nit: $("businessNit").value.trim(),
+          nrc: $("businessNrc").value.trim(),
+          activity: $("businessActivity").value.trim()
+        })
+      });
+      businessSettings = result.settings || {};
+      toast("Datos del ticket guardados.");
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   $("invoiceForm").addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -885,7 +1018,7 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
     const amounts = calculateTotal();
 
     const serviceLines = readServiceLines();
-    if (serviceLines.some(line => !line.description || line.priceCents <= 0)) {
+    if (serviceLines.some(line => !line.description || line.unitPriceCents <= 0)) {
       $("invoiceError").textContent = "Completa el nombre y el precio de cada trabajo.";
       return;
     }
@@ -968,7 +1101,7 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
             <div class="invoice-number">${escapeHTML(invoice.invoice_number)}</div>
             <div class="invoice-name">${escapeHTML(invoice.customer_name)}</div>
             <div class="invoice-description">
-              ${escapeHTML(invoice.description)}
+              <div class="invoice-lines">${orderLinesHTML(invoice)}</div>
             </div>
           </div>
           <span class="${statusClass}">${statusText}</span>
@@ -1073,7 +1206,7 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
   $("invoiceSearch").addEventListener("input", renderInvoices);
   $("invoiceFilter").addEventListener("change", renderInvoices);
 
-  function printInvoice(id) {
+  async function printInvoice(id) {
     const invoice = invoices.find(item => String(item.id) === String(id));
 
     if (!invoice) {
@@ -1084,7 +1217,16 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
     const subtotal = Number(invoice.subtotal_cents) || 0;
     const vat = Number(invoice.vat_cents) || 0;
     const total = Number(invoice.total_cents) || 0;
-    const [statusText] = statusInfo(invoice.status);
+    const order = parseOrderDescription(invoice);
+    const rowHTML = order.items.map(item => `
+      <tr><td>${item.quantity}</td><td>${escapeHTML(item.description)}</td>
+      <td class="num">${money(item.unitPriceCents)}</td>
+      <td class="num">${money(item.lineTotalCents)}</td></tr>`).join("");
+    let verifyUrl = "";
+    try {
+      const signed = await api(`/api/verify-link?numero=${encodeURIComponent(invoice.invoice_number)}`);
+      verifyUrl = signed.url || "";
+    } catch (error) { console.warn("No se pudo preparar el QR", error); }
 
     $("printReceipt").innerHTML = `
       <img class="receipt-logo"
@@ -1092,58 +1234,43 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
         alt="Mi Torno"
         onerror="this.style.display='none'">
 
-      <div class="receipt-brand">MI TORNO</div>
-      <div class="receipt-subtitle">Tu taller de confianza</div>
-
-      <div class="receipt-center">
-        <strong>COMPROBANTE DE ORDEN</strong>
+      <div class="receipt-business">
+        <strong>MI TORNO</strong>
+        ${businessSettings.owner ? `<div>${escapeHTML(businessSettings.owner)}</div>` : ""}
+        ${businessSettings.address ? `<div>${escapeHTML(businessSettings.address)}</div>` : ""}
+        ${businessSettings.phone ? `<div>Tel: ${escapeHTML(businessSettings.phone)}</div>` : ""}
+        ${businessSettings.nit ? `<div>NIT: ${escapeHTML(businessSettings.nit)}</div>` : ""}
+        ${businessSettings.nrc ? `<div>NRC: ${escapeHTML(businessSettings.nrc)}</div>` : ""}
+        ${businessSettings.activity ? `<div>Giro: ${escapeHTML(businessSettings.activity)}</div>` : ""}
       </div>
-
       <div class="receipt-line"></div>
-
-      <div><strong>N.º de orden:</strong> ${escapeHTML(invoice.invoice_number)}</div>
-      <div><strong>Fecha:</strong> ${escapeHTML(invoice.invoice_date)}</div>
-      <div><strong>Cliente:</strong> ${escapeHTML(invoice.customer_name)}</div>
-
-      <div class="receipt-line"></div>
-
-      <strong>Descripción del trabajo:</strong>
-      <div class="receipt-description">${escapeHTML(invoice.description)}</div>
-
-      <div class="receipt-line"></div>
-
-      <div class="receipt-row">
-        <span>Precio:</span>
-        <span>${money(subtotal)}</span>
+      <strong>COMPROBANTE DE ORDEN</strong>
+      <div class="receipt-meta">
+        Cliente: ${escapeHTML(invoice.customer_name)}<br>
+        ${order.phone ? `Tel: ${escapeHTML(order.phone)}<br>` : ""}
+        ${order.reference ? `Referencia: ${escapeHTML(order.reference)}<br>` : ""}
+        Fecha: ${escapeHTML(invoice.invoice_date)}<br>
+        Código: ${escapeHTML(invoice.invoice_number)}
       </div>
-
-      <div class="receipt-row">
-        <span>IVA (13%):</span>
-        <span>${money(vat)}</span>
-      </div>
-
+      <table class="receipt-table"><thead><tr><th>CANT</th><th>DESCRIPCIÓN</th><th class="num">PRECIO</th><th class="num">TOTAL</th></tr></thead>
+        <tbody>${rowHTML}</tbody></table>
       <div class="receipt-line"></div>
-
-      <div class="receipt-row receipt-total">
-        <span>TOTAL:</span>
-        <span>${money(total)}</span>
-      </div>
-
-      <div class="receipt-line"></div>
-
-      <div><strong>Estado:</strong> ${escapeHTML(statusText)}</div>
-      <div><strong>Atendido por:</strong> ${escapeHTML(invoice.creado_por)}</div>
-
-      ${invoice.cobrado_por
-        ? `<div><strong>Cobrado por:</strong> ${escapeHTML(invoice.cobrado_por)}</div>`
-        : ""}
-
-      <div class="receipt-footer">
-        Gracias por su confianza.<br>
-        MI TORNO
-      </div>
+      <div class="receipt-row"><strong>SUBTOTAL:</strong><strong>${money(subtotal)}</strong></div>
+      ${vat ? `<div class="receipt-row"><span>IVA:</span><span>${money(vat)}</span></div>` : ""}
+      <div class="receipt-row"><strong>TOTAL:</strong><strong>${money(total)}</strong></div>
+      ${invoice.payment_method ? `<p>Método de pago: ${escapeHTML(invoice.payment_method)}</p>` : ""}
+      <p>Número de productos: ${order.items.length}</p>
+      <div class="receipt-center">¡Gracias por su compra!<br>Conserve este documento</div>
+      <div class="receipt-alert">ESTE DOCUMENTO NO ES UN DOCUMENTO FISCAL</div>
+      <div class="receipt-qr-note">Escanea el código QR para consultar tu orden en Mi Torno</div>
+      <div id="receiptQr"></div>
+      <div class="receipt-meta receipt-center">ID: ${escapeHTML(invoice.id)}<br>Documento generado: ${new Date().toLocaleString("es-SV")}</div>
     `;
 
+    if (verifyUrl && window.QRCode) {
+      new QRCode($("receiptQr"), { text: verifyUrl, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
+    }
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     window.print();
   }
 
@@ -1169,11 +1296,16 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
       return;
     }
 
+    const paymentMethodInput = action === "pay" ? prompt("Método de pago", "Efectivo") : "";
+    if (action === "pay" && paymentMethodInput === null) return;
+    const paymentMethod = paymentMethodInput.trim();
+    if (action === "pay" && !paymentMethod) return;
+
     button.disabled = true;
 
     try {
       if (action === "pay") {
-        await api(`/api/invoices/${id}/pay`, { method: "PATCH" });
+        await api(`/api/invoices/${id}/pay`, { method: "PATCH", body: JSON.stringify({ paymentMethod }) });
         await loadInvoices();
         toast("Cobro registrado. Imprime el ticket desde la ventana de impresión.");
         setTimeout(() => printInvoice(id), 180);
@@ -1223,4 +1355,5 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
 
 </body>
 </html>
+
 
