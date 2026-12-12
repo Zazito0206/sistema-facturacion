@@ -334,6 +334,17 @@
     /* Ticket térmico */
     #printReceipt { display: none; }
 
+    .ticket-preview-overlay{position:fixed;inset:0;z-index:50;background:#101827a8;display:none;align-items:center;justify-content:center;padding:18px}
+    .ticket-preview-overlay.open{display:flex}
+    .ticket-preview-dialog{width:min(820px,96vw);height:min(88vh,920px);background:#f5f7fb;border-radius:16px;box-shadow:0 24px 80px #0005;display:flex;flex-direction:column;overflow:hidden}
+    .ticket-preview-header{display:flex;align-items:center;gap:12px;padding:16px 20px;background:white;border-bottom:1px solid #e1e7ef}
+    .ticket-preview-header h2{margin:0 auto 0 0;font-size:20px;color:#172334}
+    .ticket-preview-body{overflow:auto;display:flex;justify-content:center;padding:22px;background:#e4e8ef}
+    .ticket-preview-paper{width:80mm;min-height:100mm;padding:8mm 6mm;background:white;box-shadow:0 5px 18px #192a401f;color:#111;font:12px/1.35 Arial,Helvetica,sans-serif}
+    .ticket-preview-paper .receipt-logo{max-width:48mm;max-height:24mm;display:block;margin:0 auto 6px;object-fit:contain}
+    .ticket-preview-footer{padding:10px;text-align:center;color:#667085;font-size:12px;background:white;border-top:1px solid #e1e7ef}
+    @media(max-width:560px){.ticket-preview-overlay{padding:8px}.ticket-preview-dialog{width:100%;height:94vh}.ticket-preview-header{padding:12px}.ticket-preview-header h2{font-size:17px}.ticket-preview-header button{padding:9px 11px}.ticket-preview-body{padding:12px}.ticket-preview-paper{width:76mm}}
+
     @media print {
       @page {
         size: 80mm 260mm;
@@ -719,6 +730,19 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
 
 <!-- Área exclusiva para imprimir el ticket -->
 <div id="printReceipt"></div>
+
+<div id="ticketPreviewModal" class="ticket-preview-overlay" role="dialog" aria-modal="true" aria-labelledby="ticketPreviewTitle">
+  <div class="ticket-preview-dialog">
+    <div class="ticket-preview-header">
+      <h2 id="ticketPreviewTitle">Vista previa de ticket</h2>
+      <button type="button" class="secondary" id="downloadTicketButton" title="Descargar PDF">⬇ Descargar</button>
+      <button type="button" class="primary" id="printTicketButton">▣ Imprimir</button>
+      <button type="button" class="secondary" id="closeTicketPreview" aria-label="Cerrar vista previa">×</button>
+    </div>
+    <div class="ticket-preview-body"><div id="ticketPreviewPaper" class="ticket-preview-paper"></div></div>
+    <div class="ticket-preview-footer">Usa Imprimir para elegir una impresora o Guardar como PDF para descargar.</div>
+  </div>
+</div>
 
 <div id="toast"></div>
 
@@ -1270,9 +1294,24 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
     if (verifyUrl && window.QRCode) {
       new QRCode($("receiptQr"), { text: verifyUrl, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
     }
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    window.print();
+    $("ticketPreviewPaper").innerHTML = $("printReceipt").innerHTML;
+    $("ticketPreviewModal").classList.add("open");
+    document.body.style.overflow = "hidden";
   }
+
+  function closeTicketPreview() {
+    $("ticketPreviewModal").classList.remove("open");
+    document.body.style.overflow = "";
+  }
+  $("closeTicketPreview").addEventListener("click", closeTicketPreview);
+  $("ticketPreviewModal").addEventListener("click", event => {
+    if (event.target === $("ticketPreviewModal")) closeTicketPreview();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && $("ticketPreviewModal").classList.contains("open")) closeTicketPreview();
+  });
+  $("printTicketButton").addEventListener("click", () => window.print());
+  $("downloadTicketButton").addEventListener("click", () => window.print());
 
   document.addEventListener("click", async event => {
     const button = event.target.closest("button[data-action]");
@@ -1331,7 +1370,9 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
       <div class="receipt-line"></div>
       <div class="receipt-footer">Si ves esto, la impresora funciona.</div>
     `;
-    window.print();
+    $("ticketPreviewPaper").innerHTML = $("printReceipt").innerHTML;
+    $("ticketPreviewModal").classList.add("open");
+    document.body.style.overflow = "hidden";
     $("printerStatus").textContent = "Prueba enviada";
     $("printerStatus").className = "status paid";
     $("printerMessage").textContent =
