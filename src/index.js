@@ -377,18 +377,27 @@ async function handleApi(request, env, url) {
       body.invoiceDate || new Date().toISOString().slice(0, 10)
     );
 
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      !Number.isNaN(Date.parse(date + "T00:00:00Z")) &&
+      new Date(date + "T00:00:00Z").toISOString().slice(0, 10) === date;
+    const expectedVat = vatIncluded ? Math.round(subtotal * 0.13) : 0;
+
     if (
       !customer ||
+      customer.length > 120 ||
       !description ||
+      description.length > 1000 ||
+      !validDate ||
       !Number.isSafeInteger(total) ||
       !Number.isSafeInteger(subtotal) ||
       !Number.isSafeInteger(vat) ||
-      total <= 0 ||
-      subtotal < 0 ||
-      vat < 0
+      subtotal <= 0 ||
+      vat < 0 ||
+      vat !== expectedVat ||
+      total !== subtotal + vat
     ) {
       return json({
-        error: "Revisa el cliente, descripción y cantidades de la factura."
+        error: "Revisa el cliente, descripción, fecha y cantidades de la orden."
       }, 400);
     }
 
@@ -481,3 +490,4 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
+
