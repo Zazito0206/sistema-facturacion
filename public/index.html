@@ -341,7 +341,14 @@
     .ticket-preview-header h2{margin:0 auto 0 0;font-size:20px;color:#172334}
     .ticket-preview-body{overflow:auto;display:flex;justify-content:center;padding:22px;background:#e4e8ef}
     .ticket-preview-paper{width:80mm;min-height:100mm;padding:8mm 6mm;background:white;box-shadow:0 5px 18px #192a401f;color:#111;font:12px/1.35 Arial,Helvetica,sans-serif}
-    .ticket-preview-paper .receipt-logo{max-width:48mm;max-height:24mm;display:block;margin:0 auto 6px;object-fit:contain}
+    .ticket-preview-paper .receipt-logo{display:none!important}
+    .ticket-preview-paper #receiptQr{display:flex;justify-content:center;margin:14px auto 6px;min-height:120px}
+    .ticket-preview-paper #receiptQr img,.ticket-preview-paper #receiptQr canvas{width:120px!important;height:120px!important}
+    .ticket-preview-paper .receipt-table{table-layout:fixed}
+    .ticket-preview-paper .receipt-table th:nth-child(1),.ticket-preview-paper .receipt-table td:nth-child(1){width:11%}
+    .ticket-preview-paper .receipt-table th:nth-child(2),.ticket-preview-paper .receipt-table td:nth-child(2){width:43%;overflow-wrap:anywhere}
+    .ticket-preview-paper .receipt-table th:nth-child(3),.ticket-preview-paper .receipt-table td:nth-child(3){width:22%}
+    .ticket-preview-paper .receipt-table th:nth-child(4),.ticket-preview-paper .receipt-table td:nth-child(4){width:24%}
     .ticket-preview-footer{padding:10px;text-align:center;color:#667085;font-size:12px;background:white;border-top:1px solid #e1e7ef}
     @media(max-width:560px){.ticket-preview-overlay{padding:8px}.ticket-preview-dialog{width:100%;height:94vh}.ticket-preview-header{padding:12px}.ticket-preview-header h2{font-size:17px}.ticket-preview-header button{padding:9px 11px}.ticket-preview-body{padding:12px}.ticket-preview-paper{width:76mm}}
 
@@ -1253,11 +1260,6 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
     } catch (error) { console.warn("No se pudo preparar el QR", error); }
 
     $("printReceipt").innerHTML = `
-      <img class="receipt-logo"
-        src="/logo-mi-torno.png"
-        alt="Mi Torno"
-        onerror="this.style.display='none'">
-
       <div class="receipt-business">
         <strong>MI TORNO</strong>
         ${businessSettings.owner ? `<div>${escapeHTML(businessSettings.owner)}</div>` : ""}
@@ -1268,7 +1270,7 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
         ${businessSettings.activity ? `<div>Giro: ${escapeHTML(businessSettings.activity)}</div>` : ""}
       </div>
       <div class="receipt-line"></div>
-      <strong>COMPROBANTE DE ORDEN</strong>
+      <strong>FACTURA CONSUMIDOR FINAL</strong>
       <div class="receipt-meta">
         Cliente: ${escapeHTML(invoice.customer_name)}<br>
         ${order.phone ? `Tel: ${escapeHTML(order.phone)}<br>` : ""}
@@ -1288,13 +1290,14 @@ input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:
       <div class="receipt-alert">ESTE DOCUMENTO NO ES UN DOCUMENTO FISCAL</div>
       <div class="receipt-qr-note">Escanea el código QR para consultar tu orden en Mi Torno</div>
       <div id="receiptQr"></div>
-      <div class="receipt-meta receipt-center">ID: ${escapeHTML(invoice.id)}<br>Documento generado: ${new Date().toLocaleString("es-SV")}</div>
+      <div class="receipt-meta receipt-center">ID: ${escapeHTML(invoice.invoice_number)}<br>Documento generado: ${new Date().toLocaleString("es-SV")}</div>
     `;
 
     if (verifyUrl && window.QRCode) {
       new QRCode($("receiptQr"), { text: verifyUrl, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
     }
     $("ticketPreviewPaper").innerHTML = $("printReceipt").innerHTML;
+    if (verifyUrl && window.QRCode) new QRCode($("ticketPreviewPaper").querySelector("#receiptQr"), { text: verifyUrl, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
     $("ticketPreviewModal").classList.add("open");
     document.body.style.overflow = "hidden";
   }
