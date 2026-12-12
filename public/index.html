@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#14243a">
   <title>Mi Torno | Sistema de Facturación</title>
   <style>
     :root {
@@ -433,7 +434,27 @@
       .user-info { gap: 7px; }
       .header-brand { font-size: 19px; }
     }
-  </style>
+  
+:root{--blue:#245fda;--blue-dark:#14243a;--blue-light:#eef4ff;--bg:#f4f6f9;--text:#172334;--muted:#718096;--border:#e3e9f0;--green:#16845d;--red:#bd433b}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg)}
+button{transition:transform .15s,box-shadow .15s}button:hover:not(:disabled){transform:translateY(-1px)}
+header{position:sticky;top:0;z-index:5;background:var(--blue-dark);color:white;box-shadow:0 3px 12px #14243a20;padding:14px max(22px,calc((100% - 1240px)/2))}
+.header-brand{color:white;letter-spacing:.06em}.header-brand small{color:#bdcde1}.user-info .secondary{background:#ffffff18;color:white}
+main{max-width:1240px;margin:30px auto}.welcome h1{color:var(--blue-dark);font-size:28px;letter-spacing:-.03em}
+.card{border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 24px #20344b0a;padding:22px}.card h2{color:var(--blue-dark)}
+input,textarea,select{border-radius:10px;padding:12px 13px}input:focus,textarea:focus{border-color:#7da1ed;box-shadow:0 0 0 3px #245fda18}
+.primary{background:var(--blue);box-shadow:0 4px 10px #245fda25}.primary:hover{background:#174fc9}.secondary{color:#2257c4;background:var(--blue-light)}
+.invoice{border-radius:13px}.invoice.pending{border-left:4px solid #dc982c}.invoice.paid{border-left:4px solid var(--green)}.invoice.cancelled{border-left:4px solid #b7c1ce}
+.status{border-radius:99px}.notice{border-left:3px solid #9bb7e8;background:#f2f6fc}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 18px}.stat{border:1px solid var(--border);border-radius:13px;background:white;padding:14px}.stat strong{font-size:24px;color:var(--blue-dark)}.stat.pending{border-top:3px solid #dc982c}.stat.paid{border-top:3px solid var(--green)}.stat.cancelled{border-top:3px solid #b7c1ce}
+.invoice-tools{display:flex;gap:9px;margin:14px 0;flex-wrap:wrap}.invoice-tools input{flex:1;min-width:180px}.invoice-tools select{width:auto;min-width:170px}
+.service-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0}.service-row{display:grid;grid-template-columns:minmax(0,1fr) 120px 38px;gap:8px;align-items:end;background:#f8fafd;border:1px solid var(--border);border-radius:11px;padding:9px;margin:8px 0}.service-row input{padding:10px}.service-row .field{margin:0}.remove-service{height:40px;padding:0;background:#fff0ed;color:var(--red);font-size:18px}.add-service{padding:8px 10px;background:var(--blue-light);color:#2257c4;font-size:12px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.form-grid .span2{grid-column:1/-1}
+.empty{border:1px dashed #d6dfeb;border-radius:12px;background:#fbfcfe}.invoice-name{color:var(--blue-dark)}.invoice-total{color:var(--blue-dark)}
+@media(max-width:760px){main{margin:22px auto;padding-left:14px;padding-right:14px}.layout{grid-template-columns:1fr}.card{padding:17px}.form-grid{grid-template-columns:1fr}.form-grid .span2{grid-column:auto}}
+@media(max-width:520px){header{padding:12px 14px}.header-brand{font-size:18px}.user-info>span:first-child{display:none}.stats{gap:6px}.stat{padding:11px}.stat strong{font-size:20px}.stat span{font-size:11px}.service-row{grid-template-columns:minmax(0,1fr) 92px 34px;gap:6px;padding:7px}.invoice-tools input,.invoice-tools select{width:100%;min-width:0}.invoice-tools{align-items:stretch}}
+
+</style>
 </head>
 
 <body>
@@ -488,31 +509,34 @@
       <div class="layout">
 
         <div class="card">
-          <h2>Nueva factura</h2>
+          <div class="section-kicker">Mostrador</div>
+          <h2>Crear orden de trabajo</h2>
 
           <form id="invoiceForm">
-            <div class="field">
-              <label for="invoiceDate">Fecha</label>
-              <input type="date" id="invoiceDate" required>
+            <div class="form-grid">
+              <div class="field">
+                <label for="invoiceDate">Fecha de la orden</label>
+                <input type="date" id="invoiceDate" required>
+              </div>
+              <div class="field">
+                <label for="customerName">Nombre del cliente</label>
+                <input id="customerName" maxlength="120" placeholder="Nombre y apellido" required>
+              </div>
+              <div class="field">
+                <label for="customerPhone">Teléfono <span class="muted">(opcional)</span></label>
+                <input id="customerPhone" maxlength="40" inputmode="tel" placeholder="Número de contacto">
+              </div>
+              <div class="field">
+                <label for="workReference">Pieza o referencia <span class="muted">(opcional)</span></label>
+                <input id="workReference" maxlength="80" placeholder="Pieza, vehículo o placa">
+              </div>
             </div>
 
-            <div class="field">
-              <label for="customerName">Nombre del cliente</label>
-              <input id="customerName" maxlength="120"
-                placeholder="Nombre del cliente" required>
+            <div class="service-head">
+              <strong>Trabajos y precios</strong>
+              <button type="button" class="add-service" id="addServiceButton">+ Agregar trabajo</button>
             </div>
-
-            <div class="field">
-              <label for="description">Descripción del trabajo</label>
-              <textarea id="description" maxlength="1000"
-                placeholder="Ej. Reparar buchín a tijera" required></textarea>
-            </div>
-
-            <div class="field">
-              <label for="price">Precio del trabajo ($)</label>
-              <input id="price" type="number" min="0.01"
-                step="0.01" placeholder="0.00" required>
-            </div>
+            <div id="serviceLines"></div>
 
             <div class="price-box">
               <div class="vat-option">
@@ -573,15 +597,15 @@
           <div class="card">
             <h2>Resumen</h2>
             <div class="calculation">
-              <span>Facturas pendientes</span>
+              <span>Órdenes pendientes</span>
               <strong id="pendingCount">0</strong>
             </div>
             <div class="calculation">
-              <span>Facturas pagadas</span>
+              <span>Órdenes pagadas</span>
               <strong id="paidCount">0</strong>
             </div>
             <div class="calculation">
-              <span>Facturas anuladas</span>
+              <span>Órdenes anuladas</span>
               <strong id="cancelledCount">0</strong>
             </div>
           </div>
@@ -590,14 +614,14 @@
 
       <div class="card">
         <div class="card-heading">
-          <h2>Facturas y movimientos</h2>
-          <button class="danger" data-action="archive-all">
-            Archivar historial
-          </button>
+          <div>
+            <div class="section-kicker">Registro del taller</div>
+            <h2>Órdenes y movimientos</h2>
+          </div>
         </div>
         <p class="muted">
-          Al archivar, las facturas dejarán de aparecer en ambos paneles,
-          pero permanecerán guardadas en la base de datos.
+          Consulta las órdenes recientes y su estado. Las órdenes pagadas y pendientes
+          siguen disponibles en el historial de caja.
         </p>
         <div id="adminInvoices" style="margin-top:18px"></div>
       </div>
@@ -608,16 +632,16 @@
         <div class="card-heading">
           <h2>Impresora térmica</h2>
           <span id="printerStatus" class="status cancelled">
-            Sin vincular
+            Lista para probar
           </span>
         </div>
 
         <p class="muted">
-          Vincula la impresora Bluetooth de esta computadora al comenzar
-          la jornada. Así estará preparada para imprimir los tickets.
+          Comprueba el tamaño y la conexión de la impresora desde caja.
+          Al cobrar, el ticket se abrirá listo para imprimir.
         </p>
 
-        <button class="primary full" id="connectPrinterButton" type="button">
+        <button class="secondary" id="connectPrinterButton" type="button">
           Imprimir ticket de prueba
         </button>
 
@@ -625,12 +649,22 @@
       </div>
 
       <div class="card">
-        <h2>Facturas e historial</h2>
-        <div class="muted">
-          Aquí puedes consultar las facturas pendientes, pagadas y anuladas.
-          También puedes imprimir los tickets.
+        <h2>Órdenes e historial</h2>
+        <div class="stats">
+          <div class="stat pending"><span>Por cobrar</span><strong id="cashierPendingCount">0</strong></div>
+          <div class="stat paid"><span>Cobradas</span><strong id="cashierPaidCount">0</strong></div>
+          <div class="stat cancelled"><span>Anuladas</span><strong id="cashierCancelledCount">0</strong></div>
         </div>
-        <div id="cashierInvoices" style="margin-top:18px"></div>
+        <div class="invoice-tools">
+          <input id="invoiceSearch" type="search" placeholder="Buscar cliente, orden o trabajo" aria-label="Buscar órdenes">
+          <select id="invoiceFilter" aria-label="Filtrar facturas">
+            <option value="pending">Pendientes de cobro</option>
+            <option value="all">Todo el historial</option>
+            <option value="paid">Cobradas</option>
+            <option value="cancelled">Anuladas</option>
+          </select>
+        </div>
+        <div id="cashierInvoices" style="margin-top:18px" aria-live="polite"></div>
       </div>
     </section>
   </main>
@@ -709,6 +743,7 @@
 
   function showApp(user) {
     currentUser = user;
+    lastInvoiceSignature = "";
     $("loginScreen").classList.add("hidden");
     $("appScreen").classList.remove("hidden");
 
@@ -719,14 +754,14 @@
     if (user.rol === "admin") {
       $("welcomeTitle").textContent = "Panel de administración";
       $("welcomeDescription").textContent =
-        "Crea facturas y consulta los movimientos del taller.";
+        "Registra trabajos y envía las órdenes a caja.";
       $("adminPanel").classList.remove("hidden");
       $("cashierPanel").classList.add("hidden");
       $("invoiceDate").value = localDate();
     } else {
       $("welcomeTitle").textContent = "Panel de caja";
       $("welcomeDescription").textContent =
-        "Consulta las facturas y registra los cobros.";
+        "Revisa las órdenes pendientes, cobra e imprime tickets.";
       $("cashierPanel").classList.remove("hidden");
       $("adminPanel").classList.add("hidden");
     }
@@ -734,27 +769,79 @@
     loadInvoices();
   }
 
+  function addServiceLine(description = "", price = "") {
+    if (document.querySelectorAll(".service-row").length >= 5) {
+      toast("Puedes agregar hasta 5 trabajos por orden.");
+      return;
+    }
+    const row = document.createElement("div");
+    row.className = "service-row";
+    row.innerHTML = `
+      <div class="field">
+        <label>Trabajo</label>
+        <input class="service-name" maxlength="140" required
+          placeholder="Ej. Hacer rosca" value="${escapeHTML(description)}">
+      </div>
+      <div class="field">
+        <label>Precio ($)</label>
+        <input class="service-price" type="number" min="0.01" max="999999.99" step="0.01"
+          required placeholder="0.00" value="${escapeHTML(price)}">
+      </div>
+      <button type="button" class="remove-service" aria-label="Quitar trabajo">×</button>
+    `;
+    $("serviceLines").append(row);
+    $("addServiceButton").disabled = document.querySelectorAll(".service-row").length >= 5;
+    calculateTotal();
+  }
+
+  function readServiceLines() {
+    return [...document.querySelectorAll(".service-row")].map(row => ({
+      description: row.querySelector(".service-name").value.trim(),
+      priceCents: Math.max(0, Math.round((Number(row.querySelector(".service-price").value) || 0) * 100))
+    }));
+  }
+
+  function buildInvoiceDescription(lines = readServiceLines()) {
+    const details = [];
+    const phone = $("customerPhone").value.trim();
+    const reference = $("workReference").value.trim();
+    if (phone) details.push("Teléfono: " + phone);
+    if (reference) details.push("Referencia: " + reference);
+    if (details.length) details.push("");
+    for (const line of lines) {
+      details.push("• " + line.description + " — " + money(line.priceCents));
+    }
+    return details.join("\n");
+  }
+
   function calculateTotal() {
-    const value = Number($("price").value);
-    const priceCents = Number.isFinite(value)
-      ? Math.max(0, Math.round(value * 100))
-      : 0;
-
-    const vatCents = $("addVat").checked
-      ? Math.round(priceCents * 0.13)
-      : 0;
-
+    const priceCents = readServiceLines().reduce((sum, line) => sum + line.priceCents, 0);
+    const vatCents = $("addVat").checked ? Math.round(priceCents * 0.13) : 0;
     const totalCents = priceCents + vatCents;
-
     $("subtotalDisplay").textContent = money(priceCents);
     $("vatDisplay").textContent = money(vatCents);
     $("totalDisplay").textContent = money(totalCents);
-
     return { priceCents, vatCents, totalCents };
   }
 
-  $("price").addEventListener("input", calculateTotal);
+  $("addServiceButton").addEventListener("click", () => addServiceLine());
+  $("serviceLines").addEventListener("input", event => {
+    if (event.target.matches(".service-price")) calculateTotal();
+  });
+  $("serviceLines").addEventListener("click", event => {
+    const button = event.target.closest(".remove-service");
+    if (!button) return;
+    const rows = document.querySelectorAll(".service-row");
+    if (rows.length <= 1) {
+      button.closest(".service-row").querySelectorAll("input").forEach(input => input.value = "");
+    } else {
+      button.closest(".service-row").remove();
+    }
+    $("addServiceButton").disabled = document.querySelectorAll(".service-row").length >= 5;
+    calculateTotal();
+  });
   $("addVat").addEventListener("change", calculateTotal);
+  addServiceLine();
 
   $("loginForm").addEventListener("submit", async event => {
     event.preventDefault();
@@ -797,8 +884,13 @@
     $("invoiceError").textContent = "";
     const amounts = calculateTotal();
 
+    const serviceLines = readServiceLines();
+    if (serviceLines.some(line => !line.description || line.priceCents <= 0)) {
+      $("invoiceError").textContent = "Completa el nombre y el precio de cada trabajo.";
+      return;
+    }
     if (amounts.priceCents <= 0) {
-      $("invoiceError").textContent = "El precio debe ser mayor que cero.";
+      $("invoiceError").textContent = "Agrega al menos un trabajo con precio mayor que cero.";
       return;
     }
 
@@ -812,7 +904,7 @@
         body: JSON.stringify({
           invoiceDate: $("invoiceDate").value,
           customerName: $("customerName").value.trim(),
-          description: $("description").value.trim(),
+          description: buildInvoiceDescription(serviceLines),
           subtotalCents: amounts.priceCents,
           vatCents: amounts.vatCents,
           totalCents: amounts.totalCents,
@@ -820,9 +912,11 @@
         })
       });
 
-      toast("Factura enviada a caja: " + result.numero);
+      toast("Orden enviada a caja: " + result.numero);
 
       $("invoiceForm").reset();
+      $("serviceLines").innerHTML = "";
+      addServiceLine();
       $("invoiceDate").value = localDate();
       calculateTotal();
       await loadInvoices();
@@ -905,14 +999,14 @@
         html += `
           <button class="primary"
             data-action="pay" data-id="${escapeHTML(invoice.id)}">
-            Marcar como pagada
+            Cobrar e imprimir
           </button>
         `;
       } else {
         html += `
           <button class="danger"
             data-action="cancel" data-id="${escapeHTML(invoice.id)}">
-            Anular factura
+            Anular orden
           </button>
         `;
       }
@@ -926,39 +1020,64 @@
     return html;
   }
 
-  async function loadInvoices() {
+  function renderInvoices() {
+    if (!currentUser) return;
+    const pending = invoices.filter(item => item.status === "pending").length;
+    const paid = invoices.filter(item => item.status === "paid").length;
+    const cancelled = invoices.filter(item => item.status === "cancelled").length;
+
+    if (currentUser.rol === "admin") {
+      $("pendingCount").textContent = pending;
+      $("paidCount").textContent = paid;
+      $("cancelledCount").textContent = cancelled;
+      $("adminInvoices").innerHTML = invoices.length
+        ? invoices.map(item => invoiceHTML(item, true)).join("")
+        : '<div class="empty">Todavía no hay órdenes registradas.</div>';
+      return;
+    }
+
+    $("cashierPendingCount").textContent = pending;
+    $("cashierPaidCount").textContent = paid;
+    $("cashierCancelledCount").textContent = cancelled;
+
+    const filter = $("invoiceFilter").value;
+    const query = $("invoiceSearch").value.trim().toLocaleLowerCase("es");
+    const visible = invoices.filter(item => {
+      const statusMatches = filter === "all" || item.status === filter;
+      const text = [item.invoice_number, item.customer_name, item.description]
+        .join(" ").toLocaleLowerCase("es");
+      return statusMatches && (!query || text.includes(query));
+    });
+
+    $("cashierInvoices").innerHTML = visible.length
+      ? visible.map(item => invoiceHTML(item, true)).join("")
+      : '<div class="empty">No hay órdenes que coincidan con esta búsqueda.</div>';
+  }
+
+  let lastInvoiceSignature = "";
+
+  async function loadInvoices({ quiet = false } = {}) {
     try {
       const result = await api("/api/invoices");
       invoices = result.facturas || [];
-
-      if (currentUser.rol === "admin") {
-        const pending = invoices.filter(i => i.status === "pending").length;
-        const paid = invoices.filter(i => i.status === "paid").length;
-        const cancelled = invoices.filter(i => i.status === "cancelled").length;
-
-        $("pendingCount").textContent = pending;
-        $("paidCount").textContent = paid;
-        $("cancelledCount").textContent = cancelled;
-
-        $("adminInvoices").innerHTML = invoices.length
-          ? invoices.map(i => invoiceHTML(i, true)).join("")
-          : '<div class="empty">Todavía no hay facturas registradas.</div>';
-      } else {
-        // Caja ahora puede consultar todo el historial activo.
-        $("cashierInvoices").innerHTML = invoices.length
-          ? invoices.map(i => invoiceHTML(i, true)).join("")
-          : '<div class="empty">Todavía no hay facturas registradas.</div>';
+      const signature = JSON.stringify(invoices);
+      if (signature !== lastInvoiceSignature) {
+        lastInvoiceSignature = signature;
+        renderInvoices();
       }
     } catch (error) {
-      toast(error.message);
+      if (!quiet) toast(error.message);
     }
   }
+
+  $("invoiceSearch").addEventListener("input", renderInvoices);
+  $("invoiceFilter").addEventListener("change", renderInvoices);
 
   function printInvoice(id) {
     const invoice = invoices.find(item => String(item.id) === String(id));
 
     if (!invoice) {
-      toast("No se encontró la factura.");
+      toast("No se encontró la orden.");
       return;
     }
 
@@ -977,12 +1096,12 @@
       <div class="receipt-subtitle">Tu taller de confianza</div>
 
       <div class="receipt-center">
-        <strong>COMPROBANTE DE TRABAJO</strong>
+        <strong>COMPROBANTE DE ORDEN</strong>
       </div>
 
       <div class="receipt-line"></div>
 
-      <div><strong>Factura:</strong> ${escapeHTML(invoice.invoice_number)}</div>
+      <div><strong>N.º de orden:</strong> ${escapeHTML(invoice.invoice_number)}</div>
       <div><strong>Fecha:</strong> ${escapeHTML(invoice.invoice_date)}</div>
       <div><strong>Cliente:</strong> ${escapeHTML(invoice.customer_name)}</div>
 
@@ -1040,41 +1159,13 @@
       return;
     }
 
-    if (action === "archive-all") {
-      if (currentUser?.rol !== "admin") return;
-
-      if (!invoices.length) {
-        toast("No hay facturas para archivar.");
-        return;
-      }
-
-      const confirmed = confirm(
-        "¿Seguro que deseas archivar todo el historial? " +
-        "Las facturas dejarán de aparecer en ambos paneles, " +
-        "pero seguirán guardadas en la base de datos."
-      );
-
-      if (!confirmed) return;
-
-      button.disabled = true;
-
-      try {
-        const result = await api("/api/invoices/archive", {
-          method: "POST"
-        });
-
-        toast(`${result.archivadas} factura(s) archivada(s).`);
-        await loadInvoices();
-      } catch (error) {
-        toast(error.message);
-        button.disabled = false;
-      }
-
+    if (action === "cancel" &&
+        !confirm("¿Seguro que deseas anular esta orden pendiente?")) {
       return;
     }
 
-    if (action === "cancel" &&
-        !confirm("¿Seguro que deseas anular esta factura?")) {
+    if (action === "pay" &&
+        !confirm("¿Confirmas el cobro de " + money(invoices.find(item => String(item.id) === String(id))?.total_cents) + "? Se registrará como pagada y se abrirá el ticket.")) {
       return;
     }
 
@@ -1083,10 +1174,13 @@
     try {
       if (action === "pay") {
         await api(`/api/invoices/${id}/pay`, { method: "PATCH" });
-        toast("Factura marcada como pagada.");
+        await loadInvoices();
+        toast("Cobro registrado. Imprime el ticket desde la ventana de impresión.");
+        setTimeout(() => printInvoice(id), 180);
+        return;
       } else if (action === "cancel") {
         await api(`/api/invoices/${id}/cancel`, { method: "PATCH" });
-        toast("Factura anulada.");
+        toast("Orden anulada.");
       }
 
       await loadInvoices();
@@ -1122,7 +1216,11 @@
   }
 
   checkSession();
+  setInterval(() => {
+    if (currentUser && !document.hidden) loadInvoices({ quiet: true });
+  }, 5000);
 </script>
 
 </body>
 </html>
+
