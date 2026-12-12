@@ -320,16 +320,48 @@ async function handleApi(request, env, url) {
   }
 
   // Consultar facturas activas. ADMIN y CAJA pueden verlas.
+  if (url.pathname === "/api/settings" && ["GET", "PUT"].includes(request.method)) {
+    const auth = await requireRole(request, env, ["admin", "caja"]);
+    if (auth.error) return auth.error;
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS business_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL)").run();
+    if (request.method === "GET") {
+      const result = await env.DB.prepare("SELECT setting_key, setting_value FROM business_settings").all();
+      return json({ settings: Object.fromEntries(result.results.map(row => [row.setting_key, row.setting_value])) });
+    }
+    if (auth.session.role !== "admin") return json({ error: "Solo administración puede cambiar estos datos." }, 403);
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Solicitud no válida." }, 400); }
+    const keys = ["owner", "address", "phone", "nit", "nrc", "activity"];
+    const values = keys.map(key => String(body[key] || "").trim().slice(0, 180));
+    const statements = keys.map((key, index) => env.DB.prepare("INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value").bind(key, values[index]));
+    await env.DB.batch(statements);
+    return json({ ok: true, settings: Object.fromEntries(keys.map((key, index) => [key, values[index]])) });
+  }
+
+  if (url.pathname === "/api/verify-link" && request.method === "GET") {
+    const auth = await requireRole(request, env, ["admin", "caja"]);
+    if (auth.error) return auth.error;
+    const number = String(url.searchParams.get("numero") || "");
+    if (!number || number.length > 80) return json({ error: "Código no válido." }, 400);
+    const signature = await sign("verify:" + number, env.SESSION_SECRET);
+    const verifyUrl = new URL("/verificar", request.url);
+    verifyUrl.searchParams.set("numero", number);
+    verifyUrl.searchParams.set("firma", signature);
+    return json({ url: verifyUrl.toString() }, 200, { "Cache-Control": "no-store" });
+  }
+
   if (url.pathname === "/api/invoices" && request.method === "GET") {
     const auth = await requireRole(request, env, ["admin", "caja"]);
     if (auth.error) return auth.error;
 
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS invoice_payments (invoice_id INTEGER PRIMARY KEY, payment_method TEXT NOT NULL)").run();
     const result = await env.DB.prepare(`
       SELECT i.*, u.username AS creado_por,
-        p.username AS cobrado_por
+        p.username AS cobrado_por, ip.payment_method
       FROM invoices i
       JOIN users u ON u.id = i.created_by
       LEFT JOIN users p ON p.id = i.paid_by
+      LEFT JOIN invoice_payments ip ON ip.invoice_id = i.id
       WHERE i.archived_at IS NULL
       ORDER BY i.id DESC
     `).all();
@@ -433,6 +465,11 @@ async function handleApi(request, env, url) {
     const auth = await requireRole(request, env, ["caja"]);
     if (auth.error) return auth.error;
 
+    let body;
+    try { body = await request.json(); } catch { body = {}; }
+    const paymentMethod = String(body.paymentMethod || "Efectivo").trim().slice(0, 80);
+    if (!paymentMethod) return json({ error: "Indica el método de pago." }, 400);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS invoice_payments (invoice_id INTEGER PRIMARY KEY, payment_method TEXT NOT NULL)").run();
     const result = await env.DB.prepare(`
       UPDATE invoices
       SET status = 'paid', paid_by = ?, paid_at = CURRENT_TIMESTAMP
@@ -449,6 +486,9 @@ async function handleApi(request, env, url) {
         error: "La factura no existe, está archivada o ya no está pendiente."
       }, 409);
     }
+
+    await env.DB.prepare("INSERT INTO invoice_payments (invoice_id, payment_method) VALUES (?, ?) ON CONFLICT(invoice_id) DO UPDATE SET payment_method = excluded.payment_method")
+      .bind(Number(payMatch[1]), paymentMethod).run();
 
     return json({ ok: true });
   }
@@ -483,6 +523,18 @@ async function handleApi(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/verificar" && request.method === "GET") {
+      const number = String(url.searchParams.get("numero") || "");
+      const signature = String(url.searchParams.get("firma") || "");
+      const expected = number ? await sign("verify:" + number, env.SESSION_SECRET || "") : "";
+      if (!number || !signature || signature !== expected) return new Response("Código de consulta inválido.", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      const invoice = await env.DB.prepare("SELECT invoice_number, invoice_date, customer_name, total_cents, status FROM invoices WHERE invoice_number = ?").bind(number).first();
+      const safe = value => String(value ?? "").replace(/[&<>\"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[char]));
+      const html = invoice
+        ? `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Consulta de orden | Mi Torno</title><body style="font:16px system-ui;max-width:520px;margin:40px auto;padding:20px;color:#172334"><h1>MI TORNO</h1><h2>Consulta de comprobante interno</h2><p>Este documento no es fiscal.</p><p><b>Código:</b> ${safe(invoice.invoice_number)}</p><p><b>Fecha:</b> ${safe(invoice.invoice_date)}</p><p><b>Cliente:</b> ${safe(invoice.customer_name)}</p><p><b>Total:</b> $${(Number(invoice.total_cents) / 100).toFixed(2)}</p><p><b>Estado:</b> ${safe(invoice.status)}</p></body></html>`
+        : "<!doctype html><html lang=\"es\"><meta charset=\"utf-8\"><p>No se encontró la orden.</p></html>";
+      return new Response(html, { status: invoice ? 200 : 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+    }
     const apiResponse = await handleApi(request, env, url);
 
     if (apiResponse) return apiResponse;
@@ -490,4 +542,5 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
+
 
